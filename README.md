@@ -3,24 +3,24 @@
 
 ## Transformadores de Cor - Fausto
 
-[ ] - RCT
+- [ ] RCT
 
 ## Transformadores de Sequência - Fausto
 
-[ ] - BWT - Borrows Wealler
-[ ] - MTF - Move To Front 
-[ ] - RLE - Run length enconder
+- [ ] BWT - Borrows Wealler
+- [ ] MTF - Move To Front 
+- [ ] RLE - Run length enconder
 
 
 ## Preditores - Carlos
 
-[ ] - Average
-[ ] - MED
-[ ] - GAP
+- [ ] Average
+- [ ] MED
+- [ ] GAP
 
 
 ## Codificadores - Dinis
 
-[ ] - Huffman
-[ ] - Aritemético
-[ ] - Golomb-Rice Adaptativo
+- [ ] Huffman
+- [ ] Aritemético
+- [ ] Golomb-Rice Adaptativo
