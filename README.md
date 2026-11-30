@@ -3,7 +3,7 @@
 
 ## Transformadores de Cor - Fausto
 
-- [ ] RCT
+- [x] RCT
 
 ## Transformadores de Sequência - Fausto
 
