@@ -21,6 +21,6 @@
 
 ## Codificadores - Dinis
 
-- [ ] Huffman
+- [X] Huffman
 - [ ] Aritemético
 - [ ] Golomb-Rice Adaptativo
