@@ -23,4 +23,4 @@
 
 - [X] Huffman
 - [ ] Aritemético
-- [ ] Golomb-Rice Adaptativo
+- [X] Golomb-Rice Adaptativo
