@@ -9,7 +9,7 @@
 
 - [x] BWT - Borrows Wealler
 - [x] MTF - Move To Front 
-- [ ] RLE - Run length enconder
+- [x] RLE - Run length enconder
 
 
 ## Preditores - Carlos
