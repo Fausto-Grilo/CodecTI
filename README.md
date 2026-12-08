@@ -8,7 +8,7 @@
 ## Transformadores de Sequência - Fausto
 
 - [x] BWT - Borrows Wealler
-- [ ] MTF - Move To Front 
+- [x] MTF - Move To Front 
 - [ ] RLE - Run length enconder
 
 
