@@ -1,0 +1,7 @@
+.venv/*
+__pycache__/*
+color_transforms/__pycache__/*
+entropy_coders/__pycache__/*
+data_split/*
+codec/entropy_coders/__pycache__/*
+codec/color_transforms/__pycache__/*
