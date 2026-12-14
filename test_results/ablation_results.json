@@ -1,0 +1,743 @@
+{
+  "2.1.04.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 530648,
+        "ratio": 1.482021980672687
+      },
+      "no_predictor": {
+        "size": 776340,
+        "ratio": 1.0129994589999227,
+        "gain_vs_baseline": 46.30037237490766
+      },
+      "no_color_transform": {
+        "size": 569216,
+        "ratio": 1.3816055767933437,
+        "gain_vs_baseline": 7.268094857608057
+      },
+      "entropy_huffman": {
+        "size": 534438,
+        "ratio": 1.4715121304997025,
+        "gain_vs_baseline": 0.7142211032548884
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 539178,
+        "ratio": 1.4585758320999744,
+        "gain_vs_baseline": 1.6074686044232713
+      },
+      "predictor_Average": {
+        "size": 528570,
+        "ratio": 1.487848345536069,
+        "gain_vs_baseline": -0.3915966893307805
+      },
+      "predictor_MED": {
+        "size": 539447,
+        "ratio": 1.457848500408752,
+        "gain_vs_baseline": 1.6581613423587764
+      }
+    }
+  },
+  "2.1.05.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 493836,
+        "ratio": 1.5924962943163317
+      },
+      "no_predictor": {
+        "size": 760382,
+        "ratio": 1.0342590960859148,
+        "gain_vs_baseline": 53.9745988546805
+      },
+      "no_color_transform": {
+        "size": 526423,
+        "ratio": 1.4939164892111476,
+        "gain_vs_baseline": 6.598749382386056
+      },
+      "entropy_arithmetic": {
+        "size": 491417,
+        "ratio": 1.6003353567336904,
+        "gain_vs_baseline": -0.48983873188669924
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 495151,
+        "ratio": 1.5882670134968928,
+        "gain_vs_baseline": 0.26628273353906967
+      },
+      "predictor_MED": {
+        "size": 506912,
+        "ratio": 1.5514172085095639,
+        "gain_vs_baseline": 2.647842603617395
+      },
+      "predictor_GAP": {
+        "size": 496634,
+        "ratio": 1.583524285489918,
+        "gain_vs_baseline": 0.5665848581310394
+      }
+    }
+  },
+  "2.1.06.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 525018,
+        "ratio": 1.4979143572220381
+      },
+      "no_predictor": {
+        "size": 749796,
+        "ratio": 1.0488612902709538,
+        "gain_vs_baseline": 42.81338925522554
+      },
+      "no_color_transform": {
+        "size": 572541,
+        "ratio": 1.3735819792818331,
+        "gain_vs_baseline": 9.05168965635464
+      },
+      "entropy_huffman": {
+        "size": 528305,
+        "ratio": 1.4885946564957742,
+        "gain_vs_baseline": 0.6260737727087452
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 531775,
+        "ratio": 1.478881105730807,
+        "gain_vs_baseline": 1.2870034932135659
+      },
+      "predictor_Average": {
+        "size": 530053,
+        "ratio": 1.4836855937047804,
+        "gain_vs_baseline": 0.9590147385422977
+      },
+      "predictor_MED": {
+        "size": 532490,
+        "ratio": 1.476895340757573,
+        "gain_vs_baseline": 1.423189300176375
+      }
+    }
+  },
+  "2.1.10.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 498484,
+        "ratio": 1.57764742699866
+      },
+      "no_predictor": {
+        "size": 750400,
+        "ratio": 1.0480170575692964,
+        "gain_vs_baseline": 50.53642644498119
+      },
+      "no_color_transform": {
+        "size": 521438,
+        "ratio": 1.5081984818904643,
+        "gain_vs_baseline": 4.604761637284246
+      },
+      "entropy_huffman": {
+        "size": 501606,
+        "ratio": 1.567828136027081,
+        "gain_vs_baseline": 0.6262989383811717
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 502301,
+        "ratio": 1.565658838027398,
+        "gain_vs_baseline": 0.7657216680976722
+      },
+      "predictor_Average": {
+        "size": 497318,
+        "ratio": 1.5813463417772935,
+        "gain_vs_baseline": -0.23390921273300647
+      },
+      "predictor_MED": {
+        "size": 509707,
+        "ratio": 1.5429099463024836,
+        "gain_vs_baseline": 2.2514263246162365
+      }
+    }
+  },
+  "2.1.11.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 482035,
+        "ratio": 1.6314831910545915
+      },
+      "no_predictor": {
+        "size": 719403,
+        "ratio": 1.0931730893532554,
+        "gain_vs_baseline": 49.24289729998859
+      },
+      "no_color_transform": {
+        "size": 477684,
+        "ratio": 1.6463436079081568,
+        "gain_vs_baseline": -0.9026315516508137
+      },
+      "entropy_huffman": {
+        "size": 484394,
+        "ratio": 1.6235378638050844,
+        "gain_vs_baseline": 0.4893835509869615
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 486089,
+        "ratio": 1.6178765616996065,
+        "gain_vs_baseline": 0.8410177684193056
+      },
+      "predictor_Average": {
+        "size": 487175,
+        "ratio": 1.6142700261712937,
+        "gain_vs_baseline": 1.066312612154719
+      },
+      "predictor_MED": {
+        "size": 496752,
+        "ratio": 1.5831481302541308,
+        "gain_vs_baseline": 3.053097804101362
+      }
+    }
+  },
+  "2.1.12.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 471470,
+        "ratio": 1.66804250535559
+      },
+      "no_predictor": {
+        "size": 718430,
+        "ratio": 1.0946536196985093,
+        "gain_vs_baseline": 52.38085137972723
+      },
+      "no_color_transform": {
+        "size": 497063,
+        "ratio": 1.5821575937054257,
+        "gain_vs_baseline": 5.428341145778099
+      },
+      "entropy_huffman": {
+        "size": 473587,
+        "ratio": 1.6605861225075857,
+        "gain_vs_baseline": 0.44902114662650855
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 477463,
+        "ratio": 1.647105639599299,
+        "gain_vs_baseline": 1.2711307188156191
+      },
+      "predictor_Average": {
+        "size": 472885,
+        "ratio": 1.6630512703934361,
+        "gain_vs_baseline": 0.30012514051795447
+      },
+      "predictor_MED": {
+        "size": 480797,
+        "ratio": 1.6356840828873724,
+        "gain_vs_baseline": 1.9782806965448492
+      }
+    }
+  },
+  "2.2.01.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 2185221,
+        "ratio": 1.4395468467491388
+      },
+      "no_predictor": {
+        "size": 2968674,
+        "ratio": 1.0596407689089473,
+        "gain_vs_baseline": 35.85234628442615
+      },
+      "no_color_transform": {
+        "size": 2373322,
+        "ratio": 1.3254535204241145,
+        "gain_vs_baseline": 8.607870782863609
+      },
+      "entropy_arithmetic": {
+        "size": 2173636,
+        "ratio": 1.447219313629329,
+        "gain_vs_baseline": -0.5301523278423556
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 2223571,
+        "ratio": 1.4147189363415875,
+        "gain_vs_baseline": 1.7549712363188894
+      },
+      "predictor_MED": {
+        "size": 2257837,
+        "ratio": 1.3932484940232621,
+        "gain_vs_baseline": 3.3230506205093215
+      },
+      "predictor_GAP": {
+        "size": 2203297,
+        "ratio": 1.4277367054918153,
+        "gain_vs_baseline": 0.8271932221043089
+      }
+    }
+  },
+  "2.2.05.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 2073984,
+        "ratio": 1.516756156267358
+      },
+      "no_predictor": {
+        "size": 2947181,
+        "ratio": 1.0673684446255591,
+        "gain_vs_baseline": 42.1023980898599
+      },
+      "no_color_transform": {
+        "size": 2160921,
+        "ratio": 1.4557348463918858,
+        "gain_vs_baseline": 4.191787400481392
+      },
+      "entropy_arithmetic": {
+        "size": 2059129,
+        "ratio": 1.5276983617830646,
+        "gain_vs_baseline": -0.7162543201876196
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 2082322,
+        "ratio": 1.5106827858515637,
+        "gain_vs_baseline": 0.40202817379497624
+      },
+      "predictor_MED": {
+        "size": 2141051,
+        "ratio": 1.469244777448085,
+        "gain_vs_baseline": 3.233727936184657
+      },
+      "predictor_GAP": {
+        "size": 2094585,
+        "ratio": 1.5018383116464598,
+        "gain_vs_baseline": 0.9933056378448435
+      }
+    }
+  },
+  "2.2.08.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 2184001,
+        "ratio": 1.44035098885028
+      },
+      "no_predictor": {
+        "size": 2975288,
+        "ratio": 1.0572852107090138,
+        "gain_vs_baseline": 36.23107315427053
+      },
+      "no_color_transform": {
+        "size": 2364829,
+        "ratio": 1.330213727927051,
+        "gain_vs_baseline": 8.279666538614222
+      },
+      "entropy_arithmetic": {
+        "size": 2171785,
+        "ratio": 1.4484527704169612,
+        "gain_vs_baseline": -0.5593404032324162
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 2220440,
+        "ratio": 1.416713804471186,
+        "gain_vs_baseline": 1.6684516170093329
+      },
+      "predictor_MED": {
+        "size": 2256195,
+        "ratio": 1.3942624640157433,
+        "gain_vs_baseline": 3.3055845670400332
+      },
+      "predictor_GAP": {
+        "size": 2202028,
+        "ratio": 1.4285594915232684,
+        "gain_vs_baseline": 0.8254117099763233
+      }
+    }
+  },
+  "2.2.09.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 1782307,
+        "ratio": 1.764975394250261
+      },
+      "no_predictor": {
+        "size": 3020200,
+        "ratio": 1.0415628104099066,
+        "gain_vs_baseline": 69.45453280495448
+      },
+      "no_color_transform": {
+        "size": 1836423,
+        "ratio": 1.7129648234638752,
+        "gain_vs_baseline": 3.036289483237175
+      },
+      "entropy_arithmetic": {
+        "size": 1771881,
+        "ratio": 1.7753607606831385,
+        "gain_vs_baseline": -0.5849721737052035
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1849012,
+        "ratio": 1.7013021007976152,
+        "gain_vs_baseline": 3.7426212206987906
+      },
+      "predictor_MED": {
+        "size": 1855092,
+        "ratio": 1.6957261418840683,
+        "gain_vs_baseline": 4.083752125756113
+      },
+      "predictor_GAP": {
+        "size": 1799489,
+        "ratio": 1.7481229393455586,
+        "gain_vs_baseline": 0.9640314491274511
+      }
+    }
+  },
+  "2.2.11.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 1880559,
+        "ratio": 1.6727621946453155
+      },
+      "no_predictor": {
+        "size": 2866907,
+        "ratio": 1.097254985948271,
+        "gain_vs_baseline": 52.44972372576452
+      },
+      "no_color_transform": {
+        "size": 2022383,
+        "ratio": 1.5554561129123414,
+        "gain_vs_baseline": 7.541587368436725
+      },
+      "entropy_arithmetic": {
+        "size": 1866008,
+        "ratio": 1.6858062773578677,
+        "gain_vs_baseline": -0.773759291785049
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1893850,
+        "ratio": 1.6610227842754177,
+        "gain_vs_baseline": 0.7067579374005283
+      },
+      "predictor_MED": {
+        "size": 1953990,
+        "ratio": 1.6098997436015536,
+        "gain_vs_baseline": 3.9047432173093215
+      },
+      "predictor_GAP": {
+        "size": 1896532,
+        "ratio": 1.6586738320260348,
+        "gain_vs_baseline": 0.8493751060190081
+      }
+    }
+  },
+  "2.2.13.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 1958239,
+        "ratio": 1.6064065724357446
+      },
+      "no_predictor": {
+        "size": 2856164,
+        "ratio": 1.1013821335189435,
+        "gain_vs_baseline": 45.85369814409784
+      },
+      "no_color_transform": {
+        "size": 2001236,
+        "ratio": 1.571892570391498,
+        "gain_vs_baseline": 2.1956972565657207
+      },
+      "entropy_huffman": {
+        "size": 1966602,
+        "ratio": 1.5995753080694517,
+        "gain_vs_baseline": 0.42706738043721937
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1970636,
+        "ratio": 1.5963008896620177,
+        "gain_vs_baseline": 0.6330687929307914
+      },
+      "predictor_Average": {
+        "size": 1952916,
+        "ratio": 1.6107851028922904,
+        "gain_vs_baseline": -0.2718258598669519
+      },
+      "predictor_MED": {
+        "size": 2008168,
+        "ratio": 1.5664665506073197,
+        "gain_vs_baseline": 2.5496887764976597
+      }
+    }
+  },
+  "2.2.14.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 1991541,
+        "ratio": 1.5795446842420016
+      },
+      "no_predictor": {
+        "size": 2913231,
+        "ratio": 1.0798072655412496,
+        "gain_vs_baseline": 46.28024228474332
+      },
+      "no_color_transform": {
+        "size": 2119504,
+        "ratio": 1.4841812046592033,
+        "gain_vs_baseline": 6.425325915961559
+      },
+      "entropy_huffman": {
+        "size": 2001158,
+        "ratio": 1.5719538387273768,
+        "gain_vs_baseline": 0.4828923933777914
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 2003529,
+        "ratio": 1.5700935698959186,
+        "gain_vs_baseline": 0.6019459303122557
+      },
+      "predictor_Average": {
+        "size": 1984901,
+        "ratio": 1.5848286639988594,
+        "gain_vs_baseline": -0.3334101582643792
+      },
+      "predictor_MED": {
+        "size": 2041967,
+        "ratio": 1.5405381183927067,
+        "gain_vs_baseline": 2.5320091326264436
+      }
+    }
+  },
+  "2.2.16.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 1970957,
+        "ratio": 1.5960409080461928
+      },
+      "no_predictor": {
+        "size": 2896471,
+        "ratio": 1.0860554101870863,
+        "gain_vs_baseline": 46.957594711604564
+      },
+      "no_color_transform": {
+        "size": 2026704,
+        "ratio": 1.5521398290031498,
+        "gain_vs_baseline": 2.8284229437780732
+      },
+      "entropy_huffman": {
+        "size": 1981951,
+        "ratio": 1.587187574263945,
+        "gain_vs_baseline": 0.5578000940659791
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1984476,
+        "ratio": 1.5851680745950065,
+        "gain_vs_baseline": 0.6859104485790406
+      },
+      "predictor_Average": {
+        "size": 1962121,
+        "ratio": 1.603228343206153,
+        "gain_vs_baseline": -0.44831013563461813
+      },
+      "predictor_MED": {
+        "size": 2025446,
+        "ratio": 1.5531038595943807,
+        "gain_vs_baseline": 2.764596082004833
+      }
+    }
+  },
+  "2.2.18.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 1961596,
+        "ratio": 1.6036574299702895
+      },
+      "no_predictor": {
+        "size": 2908838,
+        "ratio": 1.081438017517648,
+        "gain_vs_baseline": 48.289352139788214
+      },
+      "no_color_transform": {
+        "size": 2111973,
+        "ratio": 1.4894735870202886,
+        "gain_vs_baseline": 7.666053560468108
+      },
+      "entropy_arithmetic": {
+        "size": 1952455,
+        "ratio": 1.611165430189172,
+        "gain_vs_baseline": -0.46599809542841647
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1975707,
+        "ratio": 1.5922037022696178,
+        "gain_vs_baseline": 0.719363212404593
+      },
+      "predictor_MED": {
+        "size": 2035485,
+        "ratio": 1.5454439605302912,
+        "gain_vs_baseline": 3.7667797038737842
+      },
+      "predictor_GAP": {
+        "size": 1974906,
+        "ratio": 1.5928494824563801,
+        "gain_vs_baseline": 0.6785291160871046
+      }
+    }
+  },
+  "2.2.19.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 1925712,
+        "ratio": 1.6335402178518905
+      },
+      "no_predictor": {
+        "size": 2809096,
+        "ratio": 1.1198364171249398,
+        "gain_vs_baseline": 45.873110828618195
+      },
+      "no_color_transform": {
+        "size": 2000181,
+        "ratio": 1.5727216686889836,
+        "gain_vs_baseline": 3.8670891597497445
+      },
+      "entropy_arithmetic": {
+        "size": 1917623,
+        "ratio": 1.6404308876145102,
+        "gain_vs_baseline": -0.4200524273619316
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1933130,
+        "ratio": 1.6272718337618266,
+        "gain_vs_baseline": 0.38520817235391375
+      },
+      "predictor_MED": {
+        "size": 2010307,
+        "ratio": 1.5647998042090088,
+        "gain_vs_baseline": 4.392920644416195
+      },
+      "predictor_GAP": {
+        "size": 1952261,
+        "ratio": 1.6113255348542024,
+        "gain_vs_baseline": 1.378658906420067
+      }
+    }
+  },
+  "2.2.21.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 2054092,
+        "ratio": 1.5314445506822478
+      },
+      "no_predictor": {
+        "size": 3120995,
+        "ratio": 1.007924716316431,
+        "gain_vs_baseline": 51.9403707331512
+      },
+      "no_color_transform": {
+        "size": 2133044,
+        "ratio": 1.474760014326943,
+        "gain_vs_baseline": 3.843644783193742
+      },
+      "entropy_huffman": {
+        "size": 2067692,
+        "ratio": 1.5213716549660201,
+        "gain_vs_baseline": 0.6620930318603061
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 2073515,
+        "ratio": 1.5170992252286577,
+        "gain_vs_baseline": 0.9455759527810829
+      },
+      "predictor_Average": {
+        "size": 2049383,
+        "ratio": 1.5349634499749436,
+        "gain_vs_baseline": -0.22924971228163102
+      },
+      "predictor_MED": {
+        "size": 2102963,
+        "ratio": 1.4958551339229458,
+        "gain_vs_baseline": 2.3792021000033103
+      }
+    }
+  },
+  "2.2.22.tiff": {
+    "best_pipeline": "pipeline3",
+    "ablation": {
+      "baseline": {
+        "size": 1784845,
+        "ratio": 1.7624656482775816
+      },
+      "no_predictor": {
+        "size": 3006125,
+        "ratio": 1.0464395193147324,
+        "gain_vs_baseline": 68.42498928478383
+      },
+      "no_color_transform": {
+        "size": 1860080,
+        "ratio": 1.6911788740269236,
+        "gain_vs_baseline": 4.215211965184651
+      },
+      "entropy_huffman": {
+        "size": 1795374,
+        "ratio": 1.7521296398410582,
+        "gain_vs_baseline": 0.5899111687569508
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1835491,
+        "ratio": 1.7138346088321872,
+        "gain_vs_baseline": 2.83755732290479
+      },
+      "predictor_Average": {
+        "size": 1775095,
+        "ratio": 1.7721462794949003,
+        "gain_vs_baseline": -0.5462659222509517
+      },
+      "predictor_MED": {
+        "size": 1833095,
+        "ratio": 1.7160747260780265,
+        "gain_vs_baseline": 2.7033159742162485
+      }
+    }
+  },
+  "2.2.23.tiff": {
+    "best_pipeline": "pipeline1",
+    "ablation": {
+      "baseline": {
+        "size": 1625701,
+        "ratio": 1.9349978870653337
+      },
+      "no_predictor": {
+        "size": 2742030,
+        "ratio": 1.1472259603286616,
+        "gain_vs_baseline": 68.66754710737091
+      },
+      "no_color_transform": {
+        "size": 1658738,
+        "ratio": 1.8964586330089501,
+        "gain_vs_baseline": 2.032169507184901
+      },
+      "entropy_arithmetic": {
+        "size": 1617015,
+        "ratio": 1.9453919722451554,
+        "gain_vs_baseline": -0.5342925913190678
+      },
+      "entropy_golomb_rice_auto": {
+        "size": 1642760,
+        "ratio": 1.914904185638803,
+        "gain_vs_baseline": 1.0493319497250724
+      },
+      "predictor_MED": {
+        "size": 1701465,
+        "ratio": 1.8488349745660357,
+        "gain_vs_baseline": 4.660389579633647
+      },
+      "predictor_GAP": {
+        "size": 1639378,
+        "ratio": 1.9188545899725384,
+        "gain_vs_baseline": 0.8412986151820045
+      }
+    }
+  }
+}
