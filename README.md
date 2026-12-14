@@ -14,9 +14,9 @@
 
 ## Preditores - Carlos
 
-- [ ] Average
-- [ ] MED
-- [ ] GAP
+- [x] Average
+- [x] MED
+- [x] GAP
 
 
 ## Codificadores - Dinis
