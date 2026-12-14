@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""
+CLI entry point: decode <input> <output>
+Usage: ./decode input.codec output.tiff
+"""
+import sys
+sys.path.insert(0, '/mnt/c/Users/faust/Desktop/Escola/2º ano/1º Semestre/TI/Codec')
+
+from codec.pipeline import decode
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print("Usage: decode <input> <output>")
+        sys.exit(1)
+    input_file = sys.argv[1]
+    output_file = sys.argv[2]
+    decode(input_file, output_file)

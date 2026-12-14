@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""
+CLI entry point: encode <input> <output> [pipeline]
+Usage: ./encode input.tiff output.codec [pipeline1|pipeline2|pipeline3|pipeline4]
+"""
+import sys
+sys.path.insert(0, '/mnt/c/Users/faust/Desktop/Escola/2º ano/1º Semestre/TI/Codec')
+
+from codec.pipeline import encode, PIPELINES
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print("Usage: encode <input> <output> [pipeline]")
+        print("Pipelines:", ", ".join(PIPELINES.keys()))
+        sys.exit(1)
+    input_file = sys.argv[1]
+    output_file = sys.argv[2]
+    pipeline = sys.argv[3] if len(sys.argv) > 3 else "pipeline2"
+    encode(input_file, output_file, pipeline)
