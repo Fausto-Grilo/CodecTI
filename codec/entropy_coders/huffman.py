@@ -17,6 +17,12 @@ class Huffman:
         # Guardar a árvore de Huffman para ser utilizada na descodificação
         self.arvore = None
 
+        # Variáveis auxiliares para guardar e ler bits em bytes (poupa memória RAM)
+        self._bytes_saida = bytearray()
+        self._byte_atual = 0
+        self._bits_no_byte = 0
+        self._pos_leitura = 0
+
     def calcular_frequencias(self, dados):
             """
             Calcular as frequências usando o NumPy
@@ -118,14 +124,67 @@ class Huffman:
 
         return dicionario
 
+    # Métodos auxiliares de bits (para poupar memória RAM e espaço ao gravar)
+
+    def _iniciar_escrita(self):
+        # Limpar o buffer de saída antes de começar uma nova codificação
+        self._bytes_saida = bytearray()
+        self._byte_atual = 0
+        self._bits_no_byte = 0
+
+    def _guardar_bit(self, bit):
+        """
+        Adiciona um bit (0 ou 1) ao byte atual.
+        Quando completa 8 bits, guarda o byte na lista de saída.
+        """
+        self._byte_atual = (self._byte_atual << 1) | bit
+        self._bits_no_byte += 1
+
+        # Quando completamos 1 byte (8 bits), guardamos e reiniciamos o acumulador
+        if self._bits_no_byte == 8:
+            self._bytes_saida.append(self._byte_atual)
+            self._byte_atual = 0
+            self._bits_no_byte = 0
+
+    def _finalizar_escrita(self):
+        """
+        Se o último byte ficou incompleto, preenche os bits em falta com 0.
+        """
+        if self._bits_no_byte > 0:
+            bits_em_falta = 8 - self._bits_no_byte
+            self._byte_atual = self._byte_atual << bits_em_falta
+            self._bytes_saida.append(self._byte_atual)
+            self._byte_atual = 0
+            self._bits_no_byte = 0
+
+    def _ler_bit(self, dados_comprimidos):
+        """
+        Lê o próximo bit diretamente do array de bytes comprimidos.
+        """
+        indice_byte = self._pos_leitura // 8
+        indice_bit = self._pos_leitura % 8
+
+        # Extrair o bit da esquerda para a direita (bit 7 até bit 0)
+        byte = dados_comprimidos[indice_byte]
+        bit = (byte >> (7 - indice_bit)) & 1
+
+        self._pos_leitura += 1
+        return bit
+
     def encode(self, dados):
         """
-        Recebe os dados originais e devolve a bitstring comprimida
-        e o dicionário de Huffman.
+        Recebe os dados originais e devolve os bytes comprimidos,
+        o dicionário de Huffman e o número total de símbolos.
         """
 
         # Garantir que os dados estão no formato NumPy
         dados_np = np.asarray(dados)
+        num_elementos = len(dados_np)
+
+        # Caso o array esteja vazio
+        if num_elementos == 0:
+            self.arvore = None
+            return b"", {}, 0
 
         # Calcular as frequências dos símbolos
         frequencias = self.calcular_frequencias(dados_np)
@@ -133,38 +192,41 @@ class Huffman:
         # Construir a árvore e obter o dicionário de códigos
         arvore_dict = self.construir_arvore(frequencias)
 
-        # Obter os códigos de Huffman de cada símbolo
-        codigos = []
+        # Inicializar o buffer de bytes
+        self._iniciar_escrita()
 
+        # Obter os códigos de Huffman de cada símbolo e guardar bit a bit em bytes
         for simbolo in dados_np:
-            codigos.append(arvore_dict[simbolo])
+            codigo = arvore_dict[simbolo]
+            for bit in codigo:
+                if bit == "1":
+                    self._guardar_bit(1)
+                else:
+                    self._guardar_bit(0)
 
-        # Juntar todos os códigos numa única bitstring
-        bitstring = "".join(codigos)
+        # Preencher o último byte com zeros caso não tenha ficado completo
+        self._finalizar_escrita()
 
-        return bitstring, arvore_dict
+        return bytes(self._bytes_saida), arvore_dict, num_elementos
 
-    def decode(self, bitstring):
+    def decode(self, dados_comprimidos, num_elementos):
         """
-        Recebe a bitstring comprimida e reconstrói os dados originais
-        percorrendo diretamente a árvore de Huffman.
+        Recebe os bytes comprimidos e o número total de símbolos, e reconstrói
+        os dados originais percorrendo diretamente a árvore de Huffman.
         """
+
+        # Caso não existam elementos para descodificar
+        if num_elementos == 0:
+            return []
 
         # Verificar se existe uma árvore construída
         if self.arvore is None:
-            if bitstring == "":
-                return []
-            
             # Imprime o erro e 
             raise ValueError("Erro: Não existe uma árvore de Huffman para descodificar.")
 
         # Caso a árvore tenha apenas um símbolo (0 entropia)
         if self.arvore["folha"]:
-            for bit in bitstring:
-                if bit != "0":
-                    raise ValueError("Erro: A bitstring contém bits inválidos para um símbolo único.")
-            
-            return [self.arvore["simbolo"]] * len(bitstring)
+            return [self.arvore["simbolo"]] * num_elementos
 
         # Lista para guardar os símbolos descodificados
         dados_descomprimidos = []
@@ -172,17 +234,25 @@ class Huffman:
         # Começar a percorrer a árvore a partir da raiz
         no_atual = self.arvore
 
-        # Percorrer a bitstring bit a bit
-        for bit in bitstring:
+        # Reiniciar o ponteiro de leitura de bits
+        self._pos_leitura = 0
+        total_bits = len(dados_comprimidos) * 8
+
+        # Percorrer os bytes bit a bit até recuperar todos os símbolos originais
+        while len(dados_descomprimidos) < num_elementos:
+
+            # Verificar se os dados terminaram antes de recuperar todos os símbolos
+            if self._pos_leitura >= total_bits:
+                raise ValueError("Erro: Os dados comprimidos terminaram antes de completar a descodificação.")
+
+            bit = self._ler_bit(dados_comprimidos)
 
             # O bit 0 indica que devemos ir para a esquerda
-            if bit == "0":
+            if bit == 0:
                 no_atual = no_atual["esquerda"]
             # O bit 1 indica que devemos ir para a direita
-            elif bit == "1":
-                no_atual = no_atual["direita"]
             else:
-                raise ValueError(f"Erro: A bitstring contém um carácter inválido ('{bit}').")
+                no_atual = no_atual["direita"]
 
             # Verificar se chegámos a uma folha
             if no_atual["folha"]:
@@ -190,9 +260,5 @@ class Huffman:
                 dados_descomprimidos.append(no_atual["simbolo"])
                 # Regressar à raiz para descodificar o próximo símbolo
                 no_atual = self.arvore
-
-        # Verificar se a descodificação terminou na raiz
-        if no_atual is not self.arvore:
-            raise ValueError("Erro: A bitstring terminou a meio de um código Huffman.")
 
         return dados_descomprimidos
