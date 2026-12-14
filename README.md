@@ -22,5 +22,5 @@
 ## Codificadores - Dinis
 
 - [X] Huffman
-- [ ] Aritemético
+- [X] Aritemético
 - [X] Golomb-Rice Adaptativo
