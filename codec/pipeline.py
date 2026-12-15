@@ -13,10 +13,13 @@ from typing import Tuple, Dict, Any, List
 from dataclasses import dataclass
 
 from codec.color_transforms import RCT
-from codec.predictors import Average, MED, GAP
+from codec.predictors import Average, MED, GAP, CrossChannel
 from codec.entropy_coders.huffman import Huffman
 from codec.entropy_coders.golomb_rice import GolombRice
 from codec.entropy_coders.aritmeticos import Aritmetico
+from codec.entropy_coders.bwt import bwt_encode, bwt_decode
+from codec.entropy_coders.mtf import mtf_encode, mtf_decode
+from codec.entropy_coders.rle import rle_encode, rle_decode
 
 
 # =============================================================================
@@ -25,36 +28,36 @@ from codec.entropy_coders.aritmeticos import Aritmetico
 
 PIPELINES = {
     "pipeline1": {
-        "name": "Pipeline 1: Average + Huffman",
-        "description": "Baseline JPEG-LS style: Average predictor + Huffman entropy coding",
+        "name": "Pipeline 1: Average + Huffman + RCT",
+        "description": "Baseline: Average predictor (melhor preditor fixo JPEG-LS, 5.25 bits/chan) + Huffman + RCT (remove redundância inter-canal, -0.255 bits/chan). Teoria: ~4.99 bits/chan.",
         "predictor": "Average",
         "entropy": "huffman",
         "color_transform": True,
     },
     "pipeline2": {
-        "name": "Pipeline 2: MED + Golomb-Rice (auto k)",
-        "description": "JPEG-LS LOCO-I predictor with adaptive Golomb-Rice for residuals",
-        "predictor": "MED",
+        "name": "Pipeline 2: CrossChannel + Golomb-Rice + RCT",
+        "description": "Cross-channel predictor (R, B previstos a partir de G reconstruído; correlação G-B 0.911, R-G 0.778) + Golomb-Rice (quase ótimo para resíduos Laplacianos) + RCT. Teoria: ~5.06 bits/chan.",
+        "predictor": "CrossChannel",
         "entropy": "golomb_rice_auto",
         "color_transform": True,
     },
     "pipeline3": {
-        "name": "Pipeline 3: GAP + Arithmetic",
-        "description": "CALIC-style GAP predictor with arithmetic coding for maximum compression",
+        "name": "Pipeline 3: GAP + Arithmetic + RCT",
+        "description": "CALIC-style: GAP predictor (context adaptivo) + arithmetic coding + RCT. Máxima compressão teórica.",
         "predictor": "GAP",
         "entropy": "arithmetic",
         "color_transform": True,
     },
     "pipeline4": {
-        "name": "Pipeline 4: MED + Huffman (per-channel, no RCT)",
-        "description": "MED predictor on each RGB channel independently with Huffman",
-        "predictor": "MED",
-        "entropy": "huffman",
-        "color_transform": False,
+        "name": "Pipeline 4: Average + BWT + MTF + RLE + RCT",
+        "description": "Average predictor + BWT→MTF→RLE (transformação de sequência, estilo bzip2) + RCT. BWT agrupa símbolos similares nos resíduos, MTF cria índices pequenos, RLE comprime runs.",
+        "predictor": "Average",
+        "entropy": "bwt_mtf_rle",
+        "color_transform": True,
     },
 }
 
-PREDICTOR_CLASSES = {"Average": Average, "MED": MED, "GAP": GAP}
+PREDICTOR_CLASSES = {"Average": Average, "MED": MED, "GAP": GAP, "CrossChannel": CrossChannel}
 
 
 # =============================================================================
@@ -143,6 +146,39 @@ def _decode_residuals_arithmetic(bits: bytes, freq: Dict, n: int, shape: Tuple[i
     return np.array(decoded, dtype=np.int32).reshape(shape)
 
 
+def _zigzag_encode(arr: np.ndarray) -> np.ndarray:
+    """Zig-zag encode int32 → uint32: small signed values become small unsigned."""
+    arr_i = arr.astype(np.int32)
+    # Shift aritmético em int32 para obter máscara de sinal (>> 31 = -1 para negativos)
+    return ((arr_i << 1) ^ (arr_i >> 31)).astype(np.uint32)
+
+
+def _zigzag_decode(arr_u: np.ndarray) -> np.ndarray:
+    """Zig-zag decode uint32 → int32."""
+    arr = arr_u.astype(np.int32)
+    return (arr >> 1) ^ -(arr & 1)
+
+
+def _encode_residuals_bwt_mtf_rle(residuals: np.ndarray) -> Tuple[bytes, Dict]:
+    """Encode residuals with BWT → MTF → RLE stage."""
+    zz = _zigzag_encode(residuals.astype(np.int32))
+    data = zz.tobytes()
+    bwt_data, primary_index = bwt_encode(data)
+    mtf_data = mtf_encode(bwt_data)
+    rle_data = rle_encode(mtf_data)
+    return rle_data, {"primary_index": primary_index, "n": residuals.size, "shape": residuals.shape}
+
+
+def _decode_residuals_bwt_mtf_rle(bits: bytes, meta: Dict, shape: Tuple[int, ...]) -> np.ndarray:
+    """Decode residuals from BWT → MTF → RLE stage."""
+    mtf_data = rle_decode(bits)
+    bwt_data = mtf_decode(mtf_data)
+    data = bwt_decode(bwt_data, meta["primary_index"])
+    zz = np.frombuffer(data, dtype=np.uint32)
+    residuals = _zigzag_decode(zz).astype(np.int32)
+    return residuals.reshape(shape)
+
+
 def _encode_residuals(residuals: np.ndarray, entropy: str) -> Tuple[bytes, Dict]:
     """Encode residuals with specified entropy coder. Returns (bits, metadata)."""
     if entropy == "huffman":
@@ -154,6 +190,9 @@ def _encode_residuals(residuals: np.ndarray, entropy: str) -> Tuple[bytes, Dict]
     elif entropy == "arithmetic":
         bits, freq, n = _encode_residuals_arithmetic(residuals)
         return bits, {"type": "arithmetic", "freq": freq, "n": n}
+    elif entropy == "bwt_mtf_rle":
+        bits, meta = _encode_residuals_bwt_mtf_rle(residuals)
+        return bits, {"type": "bwt_mtf_rle", **meta}
     else:
         raise ValueError(f"Unknown entropy coder: {entropy}")
 
@@ -167,6 +206,8 @@ def _decode_residuals(bits: bytes, meta: Dict, shape: Tuple[int, ...]) -> np.nda
         return _decode_residuals_golomb_rice(bits, meta["k"], meta["n"], shape)
     elif ctype == "arithmetic":
         return _decode_residuals_arithmetic(bits, meta["freq"], meta["n"], shape)
+    elif ctype == "bwt_mtf_rle":
+        return _decode_residuals_bwt_mtf_rle(bits, meta, shape)
     else:
         raise ValueError(f"Unknown entropy type in metadata: {ctype}")
 
@@ -219,12 +260,21 @@ def _encode_image(img: np.ndarray, pipeline_id: str) -> Tuple[bytes, Dict]:
     # Predict + entropy encode each channel
     all_residuals = []
     channel_shapes = {}
+    anterior = None  # canal já reconstruído, usado como "outro canal" na predição
 
     for ch_name, ch_data in channels_data.items():
-        pred = _get_predictor(pred_name, pred_min[ch_name], pred_max[ch_name])
-        residuals = pred.codificar(ch_data)
+        # Primeiro canal sem "outro": CrossChannel cai em "meio" (predição fraca);
+        # usa Average em vez disso para ter um preditor espacial real no 1.º canal.
+        if pred_name == "CrossChannel" and anterior is None:
+            pred = Average(minimo=pred_min[ch_name], maximo=pred_max[ch_name])
+            outro = None
+        else:
+            pred = _get_predictor(pred_name, pred_min[ch_name], pred_max[ch_name])
+            outro = anterior if getattr(pred, "usa_outro", False) and anterior is not None else None
+        residuals = pred.codificar(ch_data, outro=outro)
         channel_shapes[ch_name] = residuals.shape
         all_residuals.append(residuals.flatten())
+        anterior = pred.descodificar(residuals, outro=outro)  # igual ao que o descodificador terá
 
     # Concatenate all residuals for single entropy coding pass
     combined = np.concatenate(all_residuals)
@@ -268,9 +318,19 @@ def _decode_image(bits: bytes, metadata: Dict) -> np.ndarray:
         pred_max = {f"ch{i}": 255 for i in range(channels)}
 
     decoded_channels = {}
+    anterior = None  # mesmo canal reconstruído usado pelo codificador
     for ch_name, residuals in channel_data.items():
-        pred = _get_predictor(pred_name, pred_min.get(ch_name, 0), pred_max.get(ch_name, 255))
-        decoded_channels[ch_name] = pred.descodificar(residuals)
+        # Mesma regra do codificador: 1.º canal sem "outro" usa Average.
+        if pred_name == "CrossChannel" and anterior is None:
+            pred = Average(minimo=pred_min.get(ch_name, 0), maximo=pred_max.get(ch_name, 255))
+            decoded_channels[ch_name] = pred.descodificar(residuals)
+        else:
+            pred = _get_predictor(pred_name, pred_min.get(ch_name, 0), pred_max.get(ch_name, 255))
+            if getattr(pred, "usa_outro", False) and anterior is not None:
+                decoded_channels[ch_name] = pred.descodificar(residuals, outro=anterior)
+            else:
+                decoded_channels[ch_name] = pred.descodificar(residuals)
+        anterior = decoded_channels[ch_name]
 
     # Inverse color transform or reconstruct RGB
     if use_rct:

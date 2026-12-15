@@ -70,30 +70,40 @@ class Preditor(ABC):
     # -----------------------------------------------------------------
     # Comum a todos os preditores
     # -----------------------------------------------------------------
-    def _previsao(self, x, i, j, largura):
+    def _previsao(self, x, i, j, largura, outro=None):
         # Previsão de UM píxel. É a mesma no codificador e no descodificador,
         # o que garante que ambos calculam exatamente o mesmo valor.
-        p = self.prever(self.vizinhos(x, i, j, largura))
+        v = self.vizinhos(x, i, j, largura)
+        v["outro"] = outro[i][j] if outro is not None else self.meio  # outro canal, mesma posição
+        p = self.prever(v)
         return min(max(int(p), self.minimo), self.maximo)   # limitar à gama do canal
 
-    def codificar(self, canal):
+    def codificar(self, canal, outro=None):
         """Imagem -> resíduos. Os vizinhos são os valores originais, que são iguais
-        aos que o descodificador vai ter (não há perdas)."""
+        aos que o descodificador vai ter (não há perdas).
+
+        outro: canal já (re)construído, com o valor de cada posição usado por
+        preditores entre canais (ex.: predizer G a partir de R). Sem outro, usa-se
+        o meio da gama para essa posição.
+        """
         altura, largura = canal.shape
         x = canal.astype(np.int64).tolist()
         e = [[0] * largura for _ in range(altura)]
         for i in range(altura):
             for j in range(largura):
-                e[i][j] = x[i][j] - self._previsao(x, i, j, largura)
+                e[i][j] = x[i][j] - self._previsao(x, i, j, largura, outro)
         return np.array(e, dtype=np.int32)
 
-    def descodificar(self, residuos):
+    def descodificar(self, residuos, outro=None):
         """Resíduos -> imagem. Reconstrói píxel a píxel pela mesma ordem do codificador,
-        porque cada previsão precisa dos vizinhos já reconstruídos."""
+        porque cada previsão precisa dos vizinhos já reconstruídos.
+
+        outro: mesmo canal passado no codificar (valor reconstruído da mesma posição).
+        """
         altura, largura = residuos.shape
         e = residuos.astype(np.int64).tolist()
         x = [[0] * largura for _ in range(altura)]
         for i in range(altura):
             for j in range(largura):
-                x[i][j] = e[i][j] + self._previsao(x, i, j, largura)
+                x[i][j] = e[i][j] + self._previsao(x, i, j, largura, outro)
         return np.array(x, dtype=np.int64)

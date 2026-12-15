@@ -10,10 +10,10 @@ Four lossless compression pipelines were implemented and tested:
 
 | Pipeline | Components | Description |
 |----------|------------|-------------|
-| **Pipeline 1** | Average + Huffman + RCT | Baseline JPEG-LS style predictor with Huffman entropy coding |
-| **Pipeline 2** | MED + Golomb-Rice (auto k) + RCT | JPEG-LS LOCO-I predictor with adaptive Golomb-Rice |
-| **Pipeline 3** | GAP + Arithmetic + RCT | CALIC-style GAP predictor with arithmetic coding |
-| **Pipeline 4** | MED + Huffman (per-channel, no RCT) | MED predictor on RGB channels independently |
+| **Pipeline 1** | Average + Huffman + RCT | Baseline: best fixed predictor (Average, mode 7) + Huffman + RCT. Theory: ~4.99 bits/chan. |
+| **Pipeline 2** | CrossChannel + Golomb-Rice + RCT | Cross-channel: R, B predicted from reconstructed G (corr. G-B 0.911, R-G 0.778) + Golomb-Rice + RCT. Theory: ~5.06 bits/chan. |
+| **Pipeline 3** | GAP + Arithmetic + RCT | CALIC-style: context-adaptive GAP predictor + arithmetic coding + RCT. Maximum compression. |
+| **Pipeline 4** | Average + BWT + MTF + RLE + RCT | Sequence transform: BWT→MTF→RLE (bzip2-style) on Average residuals + RCT. |
 
 All pipelines are **lossless** (verified on dev and test sets).
 
@@ -119,13 +119,23 @@ Compression ratios range from **1.29x to 1.93x** depending on image content and 
 
 ## Theoretical Justification
 
-1. **Pipeline 1 (Average + Huffman)**: Based on JPEG-LS standard (ISO 14495-1). The Average predictor (mode 7) is simple and effective for smooth images. Huffman coding is optimal for symbol probabilities that are powers of 1/2.
+Based on results from the Information Theory presentation and IEEE aerials paper:
+- Entropy 1st order: ~7.08 bits/chan aggregated, ~6.49 per image
+- Inter-channel redundancy: 3.2 bits/pixel (G-B corr 0.911, R-G 0.778, R-B 0.615)
+- Left neighbor reduces entropy to ~5.40 bits/chan
+- Average residual (mode 7): 5.25 bits/chan; Average+contexto: 5.05; **RCT+Average: 4.99 (best)**
+- Residuals R, B predicted from G (cross-channel): 5.063 bits/chan
+- PNG level 9: 5.26 bits/chan
+- Residuals are Laplacian → Golomb-Rice near-optimal
+- BWT ignores vertical neighborhood → lower relevance for aerial photos
 
-2. **Pipeline 2 (MED + Golomb-Rice)**: MED (Median Edge Detector) is the LOCO-I predictor used in JPEG-LS. Golomb-Rice is optimal for geometric distributions typical of prediction residuals.
+1. **Pipeline 1 (Average + Huffman + RCT)**: Average (JPEG-LS mode 7) is the best fixed predictor (5.25 bits/chan). RCT removes inter-channel redundancy (-0.255 bits/chan → 4.99 bits/chan). Huffman is fast and near-optimal. Best speed/compression trade-off.
 
-3. **Pipeline 3 (GAP + Arithmetic)**: GAP (Gradient Adjusted Predictor) from CALIC adapts to local gradients. Arithmetic coding achieves entropy bound and handles non-power-of-2 probabilities better.
+2. **Pipeline 2 (CrossChannel + Golomb-Rice + RCT)**: Cross-channel prediction exploits the strong G-B (0.911) and R-G (0.778) correlations — R and B residuals predicted from reconstructed G achieve 5.063 bits/chan. Golomb-Rice is near-optimal for Laplacian residuals. First channel (Y) uses Average as fallback (CrossChannel with no "outro" degrades to mid-range).
 
-4. **Pipeline 4 (MED + Huffman, no RCT)**: Tests whether RCT overhead is justified. Per-channel prediction avoids color transform but misses inter-channel correlations.
+3. **Pipeline 3 (GAP + Arithmetic + RCT)**: GAP (Gradient Adjusted Predictor from CALIC) adapts to local image context. Arithmetic coding achieves the entropy bound and handles non-power-of-2 probabilities better than Huffman. Maximum compression pipeline.
+
+4. **Pipeline 4 (Average + BWT + MTF + RLE + RCT)**: BWT groups similar symbols together, MTF creates small indices for frequent symbols, RLE compresses runs of zeros. As the paper notes, BWT ignores vertical neighborhood (lower relevance for aerial photos), so this pipeline is included as a sequence-transform alternative rather than a top compressor.
 
 ## Next Steps for Report
 
