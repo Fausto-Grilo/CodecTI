@@ -16,9 +16,10 @@ Configurações testadas (medidas repetidas nas mesmas imagens):
 Tamanho total = header (MAGIC + versão + ID + shape + metadados JSON) + dados.
 Para "-ARITMETICO" os dados são os resíduos em zig-zag + tobytes (sem Huffman/aritmético).
 
-Só imprime resultados no terminal; não escreve ficheiros em disco.
+Mostra output no terminal e guarda tudo em test_results/ablacao_p3_resultados.json.
 """
 import io
+import json
 import struct
 import time
 from pathlib import Path
@@ -33,6 +34,8 @@ from codec.predictors import Identity, MED
 from codec.entropy_coders.aritmeticos import Aritmetico
 
 DATA_DIR = Path("data_split/dev")
+OUT = Path("test_results")
+OUT.mkdir(exist_ok=True)
 
 
 def load_image(path):
@@ -221,6 +224,7 @@ def main():
 
     print("\n--- Comparações pareadas (Wilcoxon signed-rank): BASELINE vs ablação ---")
     baseline = stats_map["BASELINE"]["ratios"]
+    wilcoxon_results = {}
     for cid in ["-RCT", "-MED", "-ARITMETICO"]:
         a = np.array(baseline)
         b = np.array(stats_map[cid]["ratios"])
@@ -230,6 +234,32 @@ def main():
         mark = "*" if p < 0.05 else "ns"
         print(f"BASELINE vs {cid:<11}: W={w:6.1f}, p={p:.6f} {mark} -> "
               f"melhor={melhor:<11} | perda de taxa={perda_pct:+.2f}%")
+        wilcoxon_results[cid] = {
+            "w": float(w),
+            "p": float(p),
+            "melhor": melhor,
+            "perda_pct": float(perda_pct),
+            "significativo": bool(p < 0.05),
+        }
+
+    # --- Guardar tudo em JSON ---
+    out = {
+        "metodo": "ablacao_4_passos",
+        "pipeline_estudada": "p3 (RCT + MED + Aritmético)",
+        "n_images": len(by_img),
+        "todas_lossless": all(r["lossless"] for r in rows),
+        "configs": {cid: label for cid, label, _ in CONFIGS},
+        "summary": {
+            cid: {k: v for k, v in stats_map[cid].items() if k not in ("ratios", "totals")}
+            for cid in config_order
+        },
+        "wilcoxon_vs_baseline": wilcoxon_results,
+        "rows": rows,
+    }
+    out_path = OUT / "ablacao_p3_resultados.json"
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=2)
+    print(f"\nResultados guardados em {out_path}")
 
 
 if __name__ == "__main__":
