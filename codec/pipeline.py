@@ -13,7 +13,7 @@ from typing import Tuple, Dict, Any, List
 from dataclasses import dataclass
 
 from codec.color_transforms import RCT
-from codec.predictors import Average, MED, GAP, CrossChannel
+from codec.predictors import Average, Identity, MED, GAP, CrossChannel
 from codec.entropy_coders.huffman import Huffman
 from codec.entropy_coders.golomb_rice import GolombRice
 from codec.entropy_coders.aritmeticos import Aritmetico
@@ -55,9 +55,38 @@ PIPELINES = {
         "entropy": "bwt_mtf_rle",
         "color_transform": True,
     },
+    "p1": {
+        "name": "P1: Average + Aritmético",
+        "description": "Preditor Average (JPEG lossless, modo 7) + codificação aritmética, sem transformação de cor.",
+        "predictor": "Average",
+        "entropy": "arithmetic",
+        "color_transform": False,
+    },
+    "p2": {
+        "name": "P2: MED + Golomb-Rice",
+        "description": "Preditor MED (JPEG-LS / LOCO-I) + Golomb-Rice com k ótimo calculado automaticamente, sem transformação de cor.",
+        "predictor": "MED",
+        "entropy": "golomb_rice_auto",
+        "color_transform": False,
+    },
+    "p3": {
+        "name": "P3: RCT + MED + Aritmético",
+        "description": "RCT (transformação de cor reversível) + preditor MED + codificação aritmética.",
+        "predictor": "MED",
+        "entropy": "arithmetic",
+        "color_transform": True,
+    },
+    "p4": {
+        "name": "P4: RCT + Average + BWT + MTF + Huffman",
+        "description": "RCT + preditor Average + BWT→MTF (transformação de sequência) + Huffman sobre os índices MTF.",
+        "predictor": "Average",
+        "entropy": "mtf_huffman",
+        "color_transform": True,
+    },
 }
 
-PREDICTOR_CLASSES = {"Average": Average, "MED": MED, "GAP": GAP, "CrossChannel": CrossChannel}
+PREDICTOR_CLASSES = {"Average": Average, "Identity": Identity, "MED": MED, "GAP": GAP,
+                      "CrossChannel": CrossChannel}
 
 
 # =============================================================================
@@ -169,6 +198,30 @@ def _encode_residuals_bwt_mtf_rle(residuals: np.ndarray) -> Tuple[bytes, Dict]:
     return rle_data, {"primary_index": primary_index, "n": residuals.size, "shape": residuals.shape}
 
 
+def _encode_residuals_mtf_huffman(residuals: np.ndarray) -> Tuple[bytes, Dict]:
+    """Encode residuals with BWT → MTF → Huffman stage."""
+    zz = _zigzag_encode(residuals.astype(np.int32))
+    data = zz.tobytes()
+    bwt_data, primary_index = bwt_encode(data)
+    mtf_data = mtf_encode(bwt_data)
+    symbols = np.frombuffer(mtf_data, dtype=np.uint8).astype(np.int32)
+    bits, tree, n = _encode_residuals_huffman(symbols)
+    return bits, {"type": "mtf_huffman", "tree": tree, "n": n, "primary_index": primary_index}
+
+
+def _decode_residuals_mtf_huffman(bits: bytes, meta: Dict, shape: Tuple[int, ...]) -> np.ndarray:
+    """Decode residuals from BWT → MTF → Huffman stage."""
+    coder = Huffman()
+    coder.arvore = meta["tree"]
+    symbols = coder.decode(bits, meta["n"])
+    mtf_data = bytes(np.asarray(symbols, dtype=np.uint8))
+    bwt_data = mtf_decode(mtf_data)
+    data = bwt_decode(bwt_data, meta["primary_index"])
+    zz = np.frombuffer(data, dtype=np.uint32)
+    residuals = _zigzag_decode(zz).astype(np.int32)
+    return residuals.reshape(shape)
+
+
 def _decode_residuals_bwt_mtf_rle(bits: bytes, meta: Dict, shape: Tuple[int, ...]) -> np.ndarray:
     """Decode residuals from BWT → MTF → RLE stage."""
     mtf_data = rle_decode(bits)
@@ -193,6 +246,9 @@ def _encode_residuals(residuals: np.ndarray, entropy: str) -> Tuple[bytes, Dict]
     elif entropy == "bwt_mtf_rle":
         bits, meta = _encode_residuals_bwt_mtf_rle(residuals)
         return bits, {"type": "bwt_mtf_rle", **meta}
+    elif entropy == "mtf_huffman":
+        bits, meta = _encode_residuals_mtf_huffman(residuals)
+        return bits, meta
     else:
         raise ValueError(f"Unknown entropy coder: {entropy}")
 
@@ -208,6 +264,8 @@ def _decode_residuals(bits: bytes, meta: Dict, shape: Tuple[int, ...]) -> np.nda
         return _decode_residuals_arithmetic(bits, meta["freq"], meta["n"], shape)
     elif ctype == "bwt_mtf_rle":
         return _decode_residuals_bwt_mtf_rle(bits, meta, shape)
+    elif ctype == "mtf_huffman":
+        return _decode_residuals_mtf_huffman(bits, meta, shape)
     else:
         raise ValueError(f"Unknown entropy type in metadata: {ctype}")
 
@@ -226,12 +284,17 @@ def _convert_to_python(obj):
         return obj
 
 
-def _encode_image(img: np.ndarray, pipeline_id: str) -> Tuple[bytes, Dict]:
-    """Encode image using specified pipeline. Returns (compressed_bytes, metadata)."""
+def _encode_image(img: np.ndarray, pipeline_id: str, predictor: str = None,
+                  entropy: str = None, color_transform: bool = None) -> Tuple[bytes, Dict]:
+    """Encode image using specified pipeline. Returns (compressed_bytes, metadata).
+
+    predictor / entropy / color_transform optionally override the pipeline's
+    defaults (used by ablation studies; bitstream format is identical).
+    """
     pipeline = PIPELINES[pipeline_id]
-    pred_name = pipeline["predictor"]
-    entropy = pipeline["entropy"]
-    use_rct = pipeline["color_transform"]
+    pred_name = predictor or pipeline["predictor"]
+    entropy = entropy or pipeline["entropy"]
+    use_rct = pipeline["color_transform"] if color_transform is None else color_transform
 
     h, w, c = img.shape
 
@@ -291,8 +354,10 @@ def _decode_image(bits: bytes, metadata: Dict) -> np.ndarray:
     """Decode image from compressed bits and metadata."""
     pipeline_id = metadata["pipeline"]
     pipeline = PIPELINES[pipeline_id]
-    pred_name = pipeline["predictor"]
-    use_rct = pipeline["color_transform"]
+    # Ablation variants store their own component choices in the metadata;
+    # fall back to the pipeline definition for backwards compatibility.
+    pred_name = metadata.get("predictor") or pipeline["predictor"]
+    use_rct = metadata.get("color_transform", pipeline["color_transform"])
     channels = metadata.get("channels", 3)
 
     # Decode all residuals
@@ -361,7 +426,8 @@ def encode(input_path: str, output_path: str, pipeline_id: str = "pipeline2"):
     Args:
         input_path: Path to input TIFF image
         output_path: Path to output compressed file
-        pipeline_id: One of 'pipeline1', 'pipeline2', 'pipeline3', 'pipeline4'
+        pipeline_id: One of 'pipeline1', 'pipeline2', 'pipeline3', 'pipeline4',
+                      'p1', 'p2', 'p3', 'p4'
     """
     if pipeline_id not in PIPELINES:
         raise ValueError(f"Unknown pipeline: {pipeline_id}. Available: {list(PIPELINES.keys())}")
@@ -382,6 +448,17 @@ def encode(input_path: str, output_path: str, pipeline_id: str = "pipeline2"):
     print(f"  Original: {img.nbytes} bytes, Compressed: {len(bits)} bytes, Ratio: {img.nbytes/len(bits):.2f}x")
 
 
+def encode_p3(input_path: str, output_path: str):
+    """
+    Encode (compress) an image file using pipeline p3 (RCT + MED + Aritmético).
+
+    Args:
+        input_path: Path to input TIFF image
+        output_path: Path to output compressed file
+    """
+    encode(input_path, output_path, "p3")
+
+
 def decode(input_path: str, output_path: str):
     """
     Decode (decompress) a CODEC file.
@@ -397,6 +474,17 @@ def decode(input_path: str, output_path: str):
     img = _decode_image(bits, metadata)
     tifffile.imwrite(output_path, img)
     print(f"Decoded {input_path} -> {output_path} using {PIPELINES[pipeline_id]['name']}")
+
+
+def decode_p3(input_path: str, output_path: str):
+    """
+    Decode (decompress) a CODEC file using pipeline p3 (RCT + MED + Aritmético).
+
+    Args:
+        input_path: Path to input compressed file
+        output_path: Path to output TIFF image
+    """
+    decode(input_path, output_path)
 
 
 def list_pipelines():

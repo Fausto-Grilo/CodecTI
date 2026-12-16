@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """
 CLI entry point: decode <input> <output>
-Usage: ./decode input.codec output.tiff
+Usage: ./decode NomeficheiroEntrada NomeFicheiroSaida
+Decompresses a CODEC file using pipeline p3 (RCT + MED + Aritmético).
 """
 import sys
 sys.path.insert(0, '/mnt/c/Users/faust/Desktop/Escola/2º ano/1º Semestre/TI/Codec')
 
-from codec.pipeline import decode
+from codec.pipeline import decode_p3
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        print("Usage: decode <input> <output>")
+    if len(sys.argv) != 3:
+        print("Usage: decode NomeficheiroEntrada NomeFicheiroSaida")
         sys.exit(1)
     input_file = sys.argv[1]
     output_file = sys.argv[2]
-    decode(input_file, output_file)
+    decode_p3(input_file, output_file)

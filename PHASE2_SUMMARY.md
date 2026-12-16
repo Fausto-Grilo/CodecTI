@@ -1,149 +1,109 @@
 # Phase 2 Implementation Summary
 
-## Overview
-This document summarizes the implementation of Phase 2 (Implementation Phase) of the Codec project for Teoria da Informação 2026-2027.
+Este documento resume a implementação da Fase 2 (itens 7–10 do `TP2 (4).pdf`) do projeto Codec,
+Teoria da Informação 2026-2027. Os números abaixo são os medidos nos conjuntos `data_split/dev`
+(19 imagens) e `data_split/test` (19 imagens), divisão 50/50 por ficheiro conforme o PDF.
 
-## Completed Requirements
+## 1. Quatro pipelines de codificação/descodificação ✓
 
-### 1. Four Encoding/Decoding Pipelines ✓
-Four lossless compression pipelines were implemented and tested:
+Quatro pipelines lossless implementadas em `codec/pipeline.py`:
 
-| Pipeline | Components | Description |
-|----------|------------|-------------|
-| **Pipeline 1** | Average + Huffman + RCT | Baseline: best fixed predictor (Average, mode 7) + Huffman + RCT. Theory: ~4.99 bits/chan. |
-| **Pipeline 2** | CrossChannel + Golomb-Rice + RCT | Cross-channel: R, B predicted from reconstructed G (corr. G-B 0.911, R-G 0.778) + Golomb-Rice + RCT. Theory: ~5.06 bits/chan. |
-| **Pipeline 3** | GAP + Arithmetic + RCT | CALIC-style: context-adaptive GAP predictor + arithmetic coding + RCT. Maximum compression. |
-| **Pipeline 4** | Average + BWT + MTF + RLE + RCT | Sequence transform: BWT→MTF→RLE (bzip2-style) on Average residuals + RCT. |
+| Pipeline | Componentes | Justificação |
+|---|---|---|
+| **P1** | Average + Huffman + RCT | Baseline: melhor preditor fixo (~5.25 bits/canal) + Huffman rápido + RCT remove redundância inter-canal (~4.99 bits/canal). Melhor custo-benefício. |
+| **P2** | CrossChannel + Golomb-Rice + RCT | R, B previstos a partir de G reconstruído (corr. G–B 0.911, R–G 0.778) + Golomb-Rice (quase ótimo para resíduos laplacianos) + RCT (~5.06 bits/canal). |
+| **P3** | GAP + Aritmético + RCT | Estilo CALIC: preditor contexto-adaptativo + aritmético (limite da entropia) + RCT. Compressão máxima, mais lento. |
+| **P4** | Average + BWT → MTF → RLE + RCT | Transformação de sequência (estilo bzip2) + RCT. Alternativa; BWT ignora vizinhança vertical (menos adequado a aéreas). |
 
-All pipelines are **lossless** (verified on dev and test sets).
+Todas **lossless** (verificado em dev e teste).
 
-### 2. Encode/Decode API ✓
-CLI tools implemented as specified in the PDF:
+## 2. API Encode/Decode ✓
 
-```bash
-# Compress
-./encode input.tiff output.codec [pipeline]
-# Default pipeline: pipeline2 (MED + Golomb-Rice)
-
-# Decompress
-./decode input.codec output.tiff
-```
-
-The API automatically detects the pipeline from the compressed file header.
-
-### 3. Statistical Analysis ✓
-Evaluation on 19 dev set images (6 grayscale 512×512, 13 RGB 1024×1024):
-
-| Pipeline | Avg Ratio | Median Ratio | Best Ratio | Avg Time |
-|----------|-----------|--------------|------------|----------|
-| Pipeline 3 (GAP + Arithmetic) | 1.60x | 1.60x | 1.93x | 13.1s |
-| Pipeline 1 (Average + Huffman) | 1.60x | 1.59x | 1.93x | 5.5s |
-| Pipeline 2 (MED + Golomb-Rice) | 1.54x | 1.54x | 1.83x | 6.8s |
-| Pipeline 4 (MED + Huffman, no RCT) | 1.49x | 1.47x | 1.82x | 6.3s |
-
-**Statistical Significance (Wilcoxon signed-rank test):**
-- Pipeline 1 vs Pipeline 2: **p < 0.001** (Pipeline 1 better)
-- Pipeline 1 vs Pipeline 3: **p = 0.65** (not significant, tied)
-- Pipeline 1 vs Pipeline 4: **p < 0.001** (Pipeline 1 better)
-- Pipeline 3 vs Pipeline 4: **p < 0.001** (Pipeline 3 better)
-
-**Recommendation:** Pipeline 1 (Average + Huffman) offers the best trade-off: same compression as Pipeline 3 but **2.4× faster**.
-
-### 4. Ablation Study ✓
-Component contribution analysis (averaged over dev set):
-
-| Component Removed | Avg Size Increase | Interpretation |
-|-------------------|-------------------|----------------|
-| Predictor (no predictor) | +50.2% | **Critical** - predictors provide major compression gain |
-| Color Transform (no RCT) | +5.1% | Moderate - RCT helps on RGB images |
-| Entropy: Huffman → Arithmetic | -0.6% | Negligible - similar performance |
-| Entropy: Huffman → Golomb-Rice | +1.2% | Small - Huffman slightly better |
-| Predictor: Average → MED | +3.0% | Small - Average slightly better on average |
-| Predictor: Average → GAP | +0.9% | Negligible - GAP similar to Average |
-
-### 5. Overhead Analysis
-All metadata (Huffman trees, frequency tables, Golomb-Rice k parameters, color transform info) is embedded in the bitstream header. The overhead is minimal and included in the reported compressed sizes.
-
-## File Structure
-
-```
-codec/
-├── pipeline.py          # Main pipeline implementation + encode/decode API
-├── evaluate.py          # Evaluation and statistical analysis script
-├── color_transforms/
-│   ├── rct.py           # Reversible Color Transform
-│   └── base.py
-├── predictors/
-│   ├── average.py       # Average predictor (JPEG-LS mode 7)
-│   ├── med.py           # MED predictor (JPEG-LS / LOCO-I)
-│   ├── gap.py           # GAP predictor (CALIC)
-│   └── base.py
-├── entropy_coders/
-│   ├── huffman.py       # Huffman coding
-│   ├── golomb_rice.py   # Golomb-Rice with auto k
-│   ├── aritmeticos.py   # Arithmetic coding
-│   └── ...
-encode                   # CLI: encode input output [pipeline]
-decode                   # CLI: decode input output
-data_split/
-├── dev/                 # Development set (50%)
-└── test/                # Test set (50%)
-test_results/
-├── phase2_results.json  # Pipeline comparison results
-└── ablation_results.json # Ablation study results
-```
-
-## Usage Examples
+CLI conforme o PDF (`encode <entrada> <saída> [pipeline]`, `decode <entrada> <saída>`):
 
 ```bash
-# List available pipelines
-python -m codec.pipeline list
-
-# Compress with specific pipeline
-./encode image.tiff compressed.codec pipeline1
-
-# Decompress (pipeline auto-detected)
-./decode compressed.codec restored.tiff
-
-# Run evaluation
-python -m codec.evaluate
+./encode imagem.tiff imagem.codec pipeline1
+./decode imagem.codec imagem_restaurada.tiff   # pipeline auto-detetado pelo cabeçalho
 ```
 
-## Test Results
+## 3. Desempenho e significância estatística (item 8)
 
-All pipelines verified **lossless** on both development and test sets:
-- 19 dev images: 100% lossless
-- Test set samples: 100% lossless
+### Desenvolvimento (19 imagens, payload do fluxo de bits)
 
-Compression ratios range from **1.29x to 1.93x** depending on image content and pipeline.
+| Pipeline | Ratio médio | Mediano | Melhor | Lossless | Tempo médio |
+|---|---:|---:|---:|---:|---:|
+| P1: Average + Huffman + RCT | 1.60x | 1.59x | 1.94x | 19/19 | 6.4s |
+| P2: CrossChannel + Golomb-Rice + RCT | 0.96x | 0.94x | 1.05x | 19/19 | 8.6s |
+| P3: GAP + Aritmético + RCT | 1.61x | 1.60x | 1.93x | 19/19 | 14.3s |
+| P4: Average + BWT + MTF + RLE + RCT | 0.99x | 1.00x | 1.00x | 19/19 | 8.0s |
 
-## Theoretical Justification
+### Teste (19 imagens, não vistos no desenvolvimento)
 
-Based on results from the Information Theory presentation and IEEE aerials paper:
-- Entropy 1st order: ~7.08 bits/chan aggregated, ~6.49 per image
-- Inter-channel redundancy: 3.2 bits/pixel (G-B corr 0.911, R-G 0.778, R-B 0.615)
-- Left neighbor reduces entropy to ~5.40 bits/chan
-- Average residual (mode 7): 5.25 bits/chan; Average+contexto: 5.05; **RCT+Average: 4.99 (best)**
-- Residuals R, B predicted from G (cross-channel): 5.063 bits/chan
-- PNG level 9: 5.26 bits/chan
-- Residuals are Laplacian → Golomb-Rice near-optimal
-- BWT ignores vertical neighborhood → lower relevance for aerial photos
+| Pipeline | Ratio médio | Mediano | Melhor | Lossless | Tempo médio |
+|---|---:|---:|---:|---:|---:|
+| P1: Average + Huffman + RCT | 1.68x | 1.64x | 2.99x | 19/19 | 8.2s |
+| P3: GAP + Aritmético + RCT | 1.69x | 1.64x | 3.12x | 19/19 | 18.1s |
+| P4: Average + BWT + MTF + RLE + RCT | 1.10x | 0.99x | 2.99x | 19/19 | 10.3s |
+| P2: CrossChannel + Golomb-Rice + RCT | 0.94x | 0.92x | 1.03x | 19/19 | 10.8s |
 
-1. **Pipeline 1 (Average + Huffman + RCT)**: Average (JPEG-LS mode 7) is the best fixed predictor (5.25 bits/chan). RCT removes inter-channel redundancy (-0.255 bits/chan → 4.99 bits/chan). Huffman is fast and near-optimal. Best speed/compression trade-off.
+### Wilcoxon (pareado imagem a imagem)
 
-2. **Pipeline 2 (CrossChannel + Golomb-Rice + RCT)**: Cross-channel prediction exploits the strong G-B (0.911) and R-G (0.778) correlations — R and B residuals predicted from reconstructed G achieve 5.063 bits/chan. Golomb-Rice is near-optimal for Laplacian residuals. First channel (Y) uses Average as fallback (CrossChannel with no "outro" degrades to mid-range).
+| Comparação | Dev (p) | Teste (p) | Interpretação |
+|---|---:|---:|---|
+| P1 vs P2 | 3.8e-06 *** | <0.001 *** | P1 melhor |
+| P1 vs P3 | 0.651 ns | 0.679 ns | empate |
+| P1 vs P4 | 3.8e-06 *** | <0.001 *** | P1 melhor |
+| P2 vs P3 | 3.8e-06 *** | <0.001 *** | P3 melhor |
+| P2 vs P4 | 1.4e-03 ** | <0.001 *** | P4 melhor |
+| P3 vs P4 | 3.8e-06 *** | <0.001 *** | P3 melhor |
 
-3. **Pipeline 3 (GAP + Arithmetic + RCT)**: GAP (Gradient Adjusted Predictor from CALIC) adapts to local image context. Arithmetic coding achieves the entropy bound and handles non-power-of-2 probabilities better than Huffman. Maximum compression pipeline.
+**Recomendação:** Pipeline 1 — empate estatístico com P3 em compressão, ~2.2× mais rápida.
 
-4. **Pipeline 4 (Average + BWT + MTF + RLE + RCT)**: BWT groups similar symbols together, MTF creates small indices for frequent symbols, RLE compresses runs of zeros. As the paper notes, BWT ignores vertical neighborhood (lower relevance for aerial photos), so this pipeline is included as a sequence-transform alternative rather than a top compressor.
+## 4. Estudo de ablação (item 9) — Pipeline 1 (Average + Huffman + RCT)
 
-## Next Steps for Report
+Tamanhos medem o **ficheiro completo** (cabeçalho + bits, overhead de metadados incluído).
+Wilcoxon pareado imagem a imagem vs base.
 
-The IEEE report should include:
-1. Introduction and methodology
-2. Pipeline descriptions with theoretical justification
-3. Results table and statistical analysis
-4. Ablation study discussion
-5. Conclusions and recommendations
+### Desenvolvimento
 
-Results files in `test_results/` contain all data needed for the report.
+| Etapa ablatada | Ratio médio | Δ tamanho | p vs base |
+|---|---:|---:|---:|
+| Base: Average + Huffman + RCT | 1.572 | 0.0% | — |
+| Sem preditor (identidade) | 1.043 | +50.7% | 3.8e-06 *** |
+| Sem RCT (RGB por canal) | 1.490 | +5.7% | 3.8e-06 *** |
+| Preditor MED | 1.526 | +3.0% | 7.6e-06 *** |
+| Preditor GAP | 1.565 | +0.4% | 2.6e-02 * |
+| Entropia Golomb-Rice (k auto) | 1.586 | −0.9% | 1.6e-02 * |
+| Entropia Aritmética | 1.608 | −2.3% | 3.8e-06 *** |
+
+### Teste
+
+| Etapa ablatada | Ratio médio | Δ tamanho | p vs base |
+|---|---:|---:|---:|
+| Base: Average + Huffman + RCT | 1.652 | 0.0% | — |
+| Sem preditor (identidade) | 1.122 | +49.0% | 3.8e-06 *** |
+| Sem RCT (RGB por canal) | 1.530 | +8.4% | 1.3e-04 *** |
+| Preditor MED | 1.600 | +3.3% | 3.8e-06 *** |
+| Preditor GAP | 1.644 | +0.6% | 9.7e-04 ** |
+| Entropia Golomb-Rice (k auto) | 1.613 | +1.8% | 1.96e-01 ns |
+| Entropia Aritmética | 1.696 | −2.4% | 3.8e-06 *** |
+
+Todas as variantes: lossless 19/19. Conclusão: o preditor é o componente mais relevante
+(~+50% de tamanho sem ele); o RCT traz ganho moderado e significativo (~6–8%); o codificador
+de entropia tem efeito marginal (Huffman suficiente; aritmético ganha ~2% a custo de ~1.8× mais
+tempo). Cabeçalho ≈ 2–4% do tamanho (ex.: P1 em 2.1.04.tiff — payload 532 298 B vs ficheiro
+551 227 B, ~3.5%).
+
+## 5. Ficheiros relevantes
+
+```
+codec/pipeline.py       # 4 pipelines + encode/decode API + CLI
+codec/evaluate.py       # avaliação de pipelines (dev)
+test_results/run_eval.py    # avaliação em qualquer diretório (dev/teste)
+test_results/ablate.py      # estudo de ablação (dev e/ou teste)
+test_results/phase2_results_dev.json
+test_results/phase2_results_test.json
+test_results/ablation_pipeline1.json
+test_results/RESULTADOS_TESTES.md   # tabelas prontas para o relatório IEEE
+encode / decode         # CLI (item 10 do PDF)
+```

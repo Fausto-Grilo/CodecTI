@@ -1,0 +1,184 @@
+<title>Avaliação das Pipelines p1–p4</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Relatório de comparação estatística de quatro pipelines de compressão de imagem sem perdas (p1 a p4) em 19 imagens do conjunto dev. Usa o teste de Friedman como omnibus e Wilcoxon pareado com correção Holm-Bonferroni, conforme referência médica. Apresenta taxas de compressão médias, p-valores e conclusão sobre qual pipeline usar.">
+<style>
+/* Design plan
+   Color: academic/technical palette — slate accent, neutral grays, semantic green/red.
+   Type: Space Grotesk display, Inter body, UI Mono for digits.
+   Layout: single centered column, max-width, gutters clearing phone safe areas.
+*/
+:root {
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --bg-alt: #f8fafc;
+  --good: #059669;
+  --good-soft: #dcfce7;
+  --bad: #dc2626;
+  --bad-soft: #fee2e2;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #020617;
+  --fg: #f8fafc;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a8a;
+  --muted: #94a3b8;
+  --border: #1e293b;
+  --bg-alt: #0f172a;
+  --good: #34d399;
+  --good-soft: #064e3b;
+  --bad: #f87171;
+  --bad-soft: #7f1d1d;
+  color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #020617;
+  --fg: #f8fafc;
+  --accent: #3b82f6;
+  --accent-soft: #1e3a8a;
+  --muted: #94a3b8;
+  --border: #1e293b;
+  --bg-alt: #0f172a;
+  --good: #34d399;
+  --good-soft: #064e3b;
+  --bad: #f87171;
+  --bad-soft: #7f1d1d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 1.5rem;
+  min-height: 100%;
+}
+h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 1.8rem; margin: 0 0 0.25rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.35rem; margin: 2rem 0 0.75rem; color: var(--accent); }
+h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; color: var(--fg); }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+a:visited { color: var(--accent); }
+strong { color: var(--fg); }
+
+.container { max-width: 700px; margin: 0 auto; }
+.kicker { font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 0.5rem; }
+.meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.6rem 0.5rem; border-bottom: 2px solid var(--border); }
+td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:nth-child(even) td { background: var(--bg-alt); }
+td.num, th.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+td.sig { font-weight: 700; }
+td.sig.star { color: var(--good); }
+td.sig.ns { color: var(--muted); }
+
+.callout { padding: 1rem 1.25rem; margin: 1.5rem 0; border-radius: 8px; font-size: 0.95rem; }
+.callout.accent { background: var(--accent-soft); border-left: 4px solid var(--accent); color: var(--fg); }
+.callout.bad { background: var(--bad-soft); border-left: 4px solid var(--bad); color: var(--fg); }
+
+.tag { display: inline-block; font-size: 0.75rem; padding: 0.12rem 0.5rem; border-radius: 999px; font-weight: 600; letter-spacing: 0.04em; }
+.tag.ok { background: var(--good-soft); color: var(--good); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+
+.rank { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; font-weight: 700; }
+.ref { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); margin-top: 2.5rem; padding-top: 1rem; }
+.small { font-size: 0.85rem; color: var(--muted); }
+
+ol, ul { margin: 0.5rem 0 1rem 1.25rem; }
+li { margin: 0.35rem 0; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 1.5rem; }
+  table { font-size: 0.85rem; }
+  th, td { padding: 0.45rem 0.35rem; }
+}
+</style>
+
+<div class="container">
+  <p class="kicker">Relatório técnico — compressão de imagem</p>
+  <h1>Avaliação das pipelines p1–p4</h1>
+  <div class="meta">
+    <strong>Conjunto:</strong> <code>data_split/dev</code> — 19 imagens TIFF &nbsp;•&nbsp;
+    <strong>Critério:</strong> lossless (reconstrução idêntica à original) &nbsp;•&nbsp;
+    <strong>Data:</strong> 2026-12-16
+  </div>
+
+  <h2>1. Pipelines avaliadas</h2>
+  <table>
+    <thead><tr><th>ID</th><th class="num">Composição</th><th>Cor</th><th>Preditor</th><th>Codificador entrópico</th></tr></thead>
+    <tbody>
+      <tr><td><strong>p1</strong></td><td class="num">Average + Aritmético</td><td><span class="tag bad">Não</span></td><td>Average (JPEG lossless modo 7)</td><td>Aritmético</td></tr>
+      <tr><td><strong>p2</strong></td><td class="num">MED + Golomb-Rice</td><td><span class="tag bad">Não</span></td><td>MED (JPEG-LS / LOCO-I)</td><td>Golomb-Rice (k ótimo automático)</td></tr>
+      <tr><td><strong>p3</strong></td><td class="num">RCT + MED + Aritmético</td><td><span class="tag ok">Sim (RCT)</span></td><td>MED</td><td>Aritmético</td></tr>
+      <tr><td><strong>p4</strong></td><td class="num">RCT + Average + BWT → MTF + Huffman</td><td><span class="tag ok">Sim (RCT)</span></td><td>Average</td><td>BWT → MTF → Huffman</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Todos os resultados são reproduzíveis com <code>test_results/eval_p1p4.py</code>, que executa <code>_encode_image</code> / <code>_decode_image</code> de <code>codec/pipeline.py</code> sobre cada imagem do dev set.</p>
+
+  <h2>2. Taxa de compressão</h2>
+  <p>Taxa de compressão = tamanho original ÷ tamanho comprimido. Quanto maior, melhor. Todas as 4 pipelines são <strong>lossless em 100 % das 19 imagens</strong>.</p>
+  <table>
+    <thead><tr><th>Rank</th><th class="num">Pipeline</th><th class="num">Média</th><th class="num">Mediana</th><th class="num">Desvio padrão</th><th>Veredito</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1.º</td><td class="num"><strong>p3</strong></td><td class="num">1,5646</td><td class="num">1,5531</td><td class="num">0,1091</td><td><span class="tag ok">Melhor de todas</span></td></tr>
+      <tr><td class="num">2.º</td><td class="num"><strong>p1</strong></td><td class="num">1,5317</td><td class="num">1,5066</td><td class="num">0,1369</td><td>Acima de p2 e p4</td></tr>
+      <tr><td class="num">3.º</td><td class="num"><strong>p2</strong></td><td class="num">1,4712</td><td class="num">1,4598</td><td class="num">0,1164</td><td>Acima de p4</td></tr>
+      <tr><td class="num">4.º</td><td class="num"><strong>p4</strong></td><td class="num">0,8786</td><td class="num">0,8755</td><td class="num">0,0402</td><td><span class="tag bad">Expande (ratio &lt; 1)</span></td></tr>
+    </tbody>
+  </table>
+  <p class="callout accent">
+    <strong>Ranking:</strong> p3 &gt; p1 &gt; p2 &gt;&gt; p4. O p4 não comprime: o arquivo comprimido fica maior que o original, porque BWT → MTF → Huffman sobre resíduos RCT+Average não cria agrupamentos suficientes para compensar a sobrecuda neste conjunto.
+  </p>
+
+  <h2>3. Teste estatístico</h2>
+  <p>Conforme o artigo de referência (<a href="https://di.aerzteblatt.de/int/archive/article/74893" target="_blank" rel="noopener">di.aerzteblatt.de/int/archive/article/74893</a>), para mais de dois grupos relacionados (as mesmas 19 imagens avaliadas pelas 4 pipelines) usa-se o <strong>teste de Friedman</strong> como omnibus não-paramétrico, seguido de comparações pareadas post-hoc (Wilcoxon signed-rank) com correção para múltiplas comparações.</p>
+
+  <h3>3.1 Omnibus — Friedman</h3>
+  <table>
+    <thead><tr><th class="num">Qui-quadrado</th><th class="num">p-valor</th><th>Significativo (α = 0,05)</th></tr></thead>
+    <tbody>
+      <tr><td class="num">50,5579</td><td class="num">&lt; 0,000001</td><td><span class="tag ok">Sim</span></td></tr>
+    </tbody>
+  </table>
+  <p>Friedman rejeita a hipótese nula de que as quatro pipelines têm desempenho equivalente. Há diferença estatística entre elas.</p>
+
+  <h3>3.2 Post-hoc — Wilcoxon pareado com correção Holm-Bonferroni</h3>
+  <p>As seis comparações pareadas permanecem <strong>significativas após a correção de Holm-Bonferroni</strong> (erro família-wise α = 0,05). Não há empate estatístico entre nenhuma dupla.</p>
+  <table>
+    <thead><tr><th class="num">Comparação</th><th class="num">p (Wilcoxon)</th><th class="num">p (Holm-ajustado)</th><th class="num">Signif.</th><th>Melhor</th></tr></thead>
+    <tbody>
+      <tr><td class="num">p3 vs p4</td><td class="num">4 × 10⁻⁶</td><td class="num">1,1 × 10⁻⁵</td><td class="sig star">*</td><td><strong>p3</strong></td></tr>
+      <tr><td class="num">p2 vs p3</td><td class="num">8 × 10⁻⁶</td><td class="num">1,5 × 10⁻⁵</td><td class="sig star">*</td><td><strong>p3</strong></td></tr>
+      <tr><td class="num">p2 vs p4</td><td class="num">4 × 10⁻⁶</td><td class="num">1,5 × 10⁻⁵</td><td class="sig star">*</td><td><strong>p2</strong></td></tr>
+      <tr><td class="num">p1 vs p4</td><td class="num">4 × 10⁻⁶</td><td class="num">1,9 × 10⁻⁵</td><td class="sig star">*</td><td><strong>p1</strong></td></tr>
+      <tr><td class="num">p1 vs p2</td><td class="num">4 × 10⁻⁶</td><td class="num">2,3 × 10⁻⁵</td><td class="sig star">*</td><td><strong>p1</strong></td></tr>
+      <tr><td class="num">p1 vs p3</td><td class="num">0,0033</td><td class="num">0,0033</td><td class="sig star">*</td><td><strong>p3</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Conclusão</h2>
+  <ol>
+    <li><strong>p3 (RCT + MED + Aritmético) é a melhor pipeline</strong> — significativamente superior a todas as outras, incluindo p1 (p = 0,0033) e p2/p4 (p &lt; 10⁻⁵).</li>
+    <li><strong>p1 (Average + Aritmético)</strong> é a segunda, significativamente acima de p2 e p4.</li>
+    <li><strong>p2 (MED + Golomb-Rice)</strong> fica em terceiro, significativamente acima de p4.</li>
+    <li><strong>p4 (RCT + Average + BWT → MTF + Huffman) é muito pior</strong> — expande os dados (0,88×) e é significativamente inferior a todas as outras pipelines em todas as comparações (p &lt; 10⁻⁵).</li>
+  </ol>
+  <p class="callout accent"><strong>Recomendação:</strong> usar <strong>p3</strong> quando a prioridade é a taxa de compressão. O p4 não é adequado para este conjunto de dados na configuração atual.</p>
+
+  <div class="ref">
+    <p><strong>Notas metodológicas.</strong> O teste de Friedman é adequado porque as mesmas 19 imagens são avaliadas pelas 4 pipelines (design de medidas repetidas / relacionado). É não-paramétrico, portanto não assume normalidade das taxas de compressão, conforme recomenda o artigo de referência. A correção de Holm-Bonferroni controla o erro família-wise α = 0,05 nas 6 comparações pareadas, evitando falsos positivos por múltiplos testes.</p>
+    <p class="small">Referência: https://di.aerzteblatt.de/int/archive/article/74893 — teste de Friedman para mais de dois grupos relacionados; omnibus seguido de comparações post-hoc com controle de erro família-wise.</p>
+  </div>
+</div>
